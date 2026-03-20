@@ -1,0 +1,464 @@
+[gd_scene format=3 uid="uid://bi8igw7smbyub"]
+
+[ext_resource type="Script" uid="uid://57ikoouou7op" path="res://scale_container.gd" id="1_0xm2m"]
+[ext_resource type="Script" uid="uid://c1a17dxs4wt5m" path="res://scale_controller_container.gd" id="1_h2yge"]
+[ext_resource type="Texture2D" uid="uid://biulpdtj2hrav" path="res://SKYHILL 17.03.2026 20_38_12.png" id="1_ig7tw"]
+
+[sub_resource type="GDScript" id="GDScript_1bvp3"]
+script/source = "extends Node
+
+@export var selector_stylebox: StyleBox = null
+@export var selector_selection_stylebox: StyleBox = null
+
+@onready var scale_controller: ScaleControllerContainer = $HBoxContainer/ScrollContainer/ScaleControllerContainer
+@onready var scroll_container: = $HBoxContainer/ScrollContainer
+@onready var texture_scale_container: = $HBoxContainer/ScrollContainer/ScaleControllerContainer/ScaleContainer
+@onready var offset_x: LineEdit = $HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer2/offset_x
+@onready var offset_y: LineEdit = $HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer2/offset_y
+@onready var width: LineEdit = $HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer3/width
+@onready var height: LineEdit = $HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer3/height
+@onready var pos_x: LineEdit = $HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer3/position_x
+@onready var pos_y: LineEdit = $HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer3/position_y
+
+var current_selector: Selector = null
+
+func _ready() -> void:
+	pass
+
+func get_selectors() -> Array[Selector]:
+	var arr: Array[Selector] = []
+	for child in scale_controller:
+		if child is Selector: arr.push_back(child)
+	return arr
+
+func clear_selectors() -> void:
+	for child in scale_controller.get_children():
+		if !(child is Selector): continue
+		child.queue_free()
+
+func set_image(texture: Texture2D) -> void:
+	clear_selectors()
+	scale_controller.main_container.base_size = Vector2(texture.get_width(), texture.get_height())
+	scale_controller.main_container.get_child(0).texture = texture
+
+func get_size() -> Vector2:
+	var min: Vector2 = Vector2.ONE
+	var max: Vector2 = scale_controller.main_container.base_size
+	var size: Vector2 = Vector2(width.text.to_int(), height.text.to_int())
+	return size.clamp(min, max)
+
+func get_position() -> Vector2:
+	var min: Vector2 = Vector2.ZERO
+	var max: Vector2 = scale_controller.main_container.base_size
+	var size: Vector2 = Vector2(pos_x.text.to_int(), pos_y.text.to_int())
+	return size.clamp(min, max)
+
+func get_offset() -> Vector2:
+	return Vector2(offset_x.text.to_int(), offset_y.text.to_int())
+
+func create_selector_on_offset(offset: Vector2) -> void:
+	var new_selector: Selector = Selector.new()
+	new_selector.base_size = get_size()
+	new_selector.base_stylebox = selector_stylebox
+	new_selector.selected_stylebox = selector_selection_stylebox
+	if current_selector:
+		new_selector.base_position = current_selector.base_position + (current_selector.base_size + get_offset()) * offset
+	else:
+		new_selector.base_position = scroll_container.get_current_center(new_selector.base_size)
+	new_selector.base_position = Vector2i(new_selector.base_position)
+	scale_controller.add_child(new_selector)
+	new_selector.clamp_pos()
+	new_selector.selected.connect(_on_selector_selected.bind(new_selector))
+	if current_selector: current_selector.is_selected = false
+	new_selector.is_selected = true
+	current_selector = new_selector
+	_on_selector_position_changed(current_selector)
+
+func _on_up_create_pressed() -> void:
+	create_selector_on_offset(Vector2(0, -1))
+
+func _on_right_create_pressed() -> void:
+	create_selector_on_offset(Vector2(1, 0))
+
+func _on_down_create_pressed() -> void:
+	create_selector_on_offset(Vector2(0, 1))
+
+func _on_left_create_pressed() -> void:
+	create_selector_on_offset(Vector2(-1, 0))
+
+func _on_size_text_submitted(new_text: String) -> void:
+	if !current_selector: return
+	current_selector.base_size = get_size()
+	current_selector.clamp_pos()
+	_on_selector_position_changed(current_selector)
+
+func _on_position_text_submitted(new_text: String) -> void:
+	if !current_selector: return
+	current_selector.base_position = get_position()
+	current_selector.clamp_pos()
+	_on_selector_position_changed(current_selector)
+
+func _on_selector_selected(selector: Selector) -> void:
+	if current_selector && current_selector != selector: 
+		current_selector.is_selected = false
+		_on_selector_unselected(current_selector)
+	current_selector = selector
+	width.text = str(int(selector.base_size.x))
+	height.text = str(int(selector.base_size.y))
+	if !selector.position_changed.is_connected(_on_selector_position_changed):
+		selector.position_changed.connect(_on_selector_position_changed.bind(selector))
+
+func _on_selector_unselected(selector: Selector) -> void:
+	if selector == current_selector: current_selector = null
+	if selector.position_changed.is_connected(_on_selector_position_changed):
+		selector.position_changed.disconnect(_on_selector_position_changed)
+
+func _on_selector_position_changed(selector: Selector) -> void:
+	pos_x.text = str(int(selector.base_position.x))
+	pos_y.text = str(int(selector.base_position.y))
+"
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_h2yge"]
+bg_color = Color(0.44705883, 0.5921569, 0.90588236, 0.32941177)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1bvp3"]
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.7372549, 0.5764706, 0.11372549, 0.7019608)
+
+[sub_resource type="GDScript" id="GDScript_h2yge"]
+script/source = "extends ScrollContainer
+
+signal scale_changed(value: float)
+
+@onready var scale_controller: ScaleControllerContainer = $ScaleControllerContainer
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton && event.is_pressed():
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			if !Input.is_key_pressed(KEY_CTRL): return
+			get_viewport().set_input_as_handled()
+			scale_content(scale_controller.scale_value * 1.1)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			if !Input.is_key_pressed(KEY_CTRL): return
+			get_viewport().set_input_as_handled()
+			scale_content(scale_controller.scale_value / 1.1)
+
+func _input(event: InputEvent) -> void:
+	if !get_global_rect().has_point(get_global_mouse_position()): return
+	if event is InputEventKey && event.is_pressed():
+		if event.keycode == KEY_EQUAL:
+			if !Input.is_key_pressed(KEY_CTRL): return
+			get_viewport().set_input_as_handled()
+			scale_content(scale_controller.scale_value * 1.1)
+		elif event.keycode == KEY_MINUS:
+			if !Input.is_key_pressed(KEY_CTRL): return
+			get_viewport().set_input_as_handled()
+			scale_content(scale_controller.scale_value / 1.1)
+			
+func scale_content(new_scale: Vector2) -> void:
+	var old_scale: Vector2 = scale_controller.scale_value
+	scale_controller.scale_value = new_scale
+	var mouse: Vector2 = get_local_mouse_position()
+	var offset: Vector2 = get_current_offset()
+	var pos: Vector2 = mouse + offset
+	var new_offset: Vector2 = Vector2(
+		pos.x * (new_scale.x / old_scale.x) - mouse.x,
+		pos.y * (new_scale.y / old_scale.y) - mouse.y
+	)
+	var new_size: Vector2 = scale_controller.custom_minimum_size
+	get_v_scroll_bar().max_value = new_size.y
+	get_h_scroll_bar().max_value = new_size.x
+	scroll_horizontal = new_offset.x
+	scroll_vertical = new_offset.y
+	
+	scale_changed.emit(scale_controller.scale_value.x)
+
+func get_current_offset() -> Vector2:
+	return Vector2(scroll_horizontal, scroll_vertical)
+
+func _on_line_edit_text_submitted(new_text: String) -> void:
+	var value: float = new_text.to_float()
+	scale_content(Vector2(value, value))
+
+func get_current_center(on_size: Vector2 = Vector2.ZERO) -> Vector2:
+	return (get_current_offset() + size * 0.5 - on_size * 0.5) / scale_controller.scale_value
+"
+
+[sub_resource type="GDScript" id="GDScript_lquwl"]
+script/source = "extends LineEdit
+
+func _on_scroll_container_scale_changed(value: float) -> void:
+	text = str(value).pad_decimals(3)
+"
+
+[node name="Main" type="Node" unique_id=921828986]
+script = SubResource("GDScript_1bvp3")
+selector_stylebox = SubResource("StyleBoxFlat_h2yge")
+selector_selection_stylebox = SubResource("StyleBoxFlat_1bvp3")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=21932208]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="ScrollContainer" type="ScrollContainer" parent="HBoxContainer" unique_id=221272297]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 1
+script = SubResource("GDScript_h2yge")
+
+[node name="ScaleControllerContainer" type="Container" parent="HBoxContainer/ScrollContainer" unique_id=2096164188]
+custom_minimum_size = Vector2(900.80005, 506.7)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("1_h2yge")
+scale_value = Vector2(0.563, 0.563)
+metadata/_custom_type_script = "uid://c1a17dxs4wt5m"
+
+[node name="ScaleContainer" type="Container" parent="HBoxContainer/ScrollContainer/ScaleControllerContainer" unique_id=1858580674]
+texture_filter = 1
+texture_repeat = 1
+layout_mode = 2
+script = ExtResource("1_0xm2m")
+base_size = Vector2(1600, 900)
+metadata/_custom_type_script = "uid://57ikoouou7op"
+
+[node name="TextureRect" type="TextureRect" parent="HBoxContainer/ScrollContainer/ScaleControllerContainer/ScaleContainer" unique_id=521993084]
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("1_ig7tw")
+expand_mode = 1
+
+[node name="Panel" type="Panel" parent="HBoxContainer" unique_id=1865651221]
+custom_minimum_size = Vector2(250, 0)
+layout_mode = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="HBoxContainer/Panel" unique_id=449858969]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 15
+theme_override_constants/margin_top = 15
+theme_override_constants/margin_right = 15
+theme_override_constants/margin_bottom = 15
+
+[node name="ScrollContainer" type="ScrollContainer" parent="HBoxContainer/Panel/MarginContainer" unique_id=903659142]
+layout_mode = 2
+scroll_vertical = 89
+
+[node name="VBoxContainer" type="VBoxContainer" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer" unique_id=30465722]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Button3" type="Button" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer" unique_id=1366953711]
+layout_mode = 2
+text = "Загрузка изображения"
+
+[node name="Label" type="Label" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer" unique_id=987905033]
+layout_mode = 2
+text = "Общее"
+horizontal_alignment = 1
+
+[node name="HBoxContainer" type="HBoxContainer" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer" unique_id=1795635879]
+layout_mode = 2
+alignment = 2
+
+[node name="Label" type="Label" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer" unique_id=43916429]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Масштаб"
+
+[node name="LineEdit" type="LineEdit" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer" unique_id=831715656]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "1.0"
+script = SubResource("GDScript_lquwl")
+
+[node name="Label2" type="Label" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer" unique_id=835913945]
+layout_mode = 2
+text = "Создание выделение"
+horizontal_alignment = 1
+
+[node name="GridContainer" type="GridContainer" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer" unique_id=1440444436]
+layout_mode = 2
+columns = 3
+
+[node name="Control" type="Control" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer" unique_id=1738851183]
+custom_minimum_size = Vector2(0, 71)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="up_create" type="Button" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer" unique_id=1592809196]
+custom_minimum_size = Vector2(0, 71)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Верх"
+
+[node name="Control2" type="Control" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer" unique_id=1818583140]
+custom_minimum_size = Vector2(0, 71)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="left_create" type="Button" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer" unique_id=853025611]
+custom_minimum_size = Vector2(0, 71)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Лево"
+
+[node name="Control3" type="Control" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer" unique_id=1982892579]
+custom_minimum_size = Vector2(0, 71)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="right_create" type="Button" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer" unique_id=595287375]
+custom_minimum_size = Vector2(0, 71)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Право"
+
+[node name="Control4" type="Control" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer" unique_id=1982648020]
+custom_minimum_size = Vector2(0, 71)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="down_create" type="Button" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer" unique_id=2068144898]
+custom_minimum_size = Vector2(0, 71)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Низ"
+
+[node name="HBoxContainer2" type="GridContainer" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer" unique_id=1024526527]
+layout_mode = 2
+columns = 2
+
+[node name="Label" type="Label" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer2" unique_id=1784926322]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Смещение x"
+
+[node name="offset_x" type="LineEdit" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer2" unique_id=362636645]
+custom_minimum_size = Vector2(71, 0)
+layout_mode = 2
+text = "0"
+placeholder_text = "0"
+
+[node name="Label2" type="Label" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer2" unique_id=471086840]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Смещение y"
+
+[node name="offset_y" type="LineEdit" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer2" unique_id=1748727014]
+custom_minimum_size = Vector2(71, 0)
+layout_mode = 2
+text = "0"
+
+[node name="Label3" type="Label" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer" unique_id=1184816328]
+layout_mode = 2
+text = "Настройки выделения"
+horizontal_alignment = 1
+
+[node name="HBoxContainer3" type="GridContainer" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer" unique_id=810029241]
+layout_mode = 2
+columns = 2
+
+[node name="Label" type="Label" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer3" unique_id=209986142]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ширина"
+
+[node name="width" type="LineEdit" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer3" unique_id=1454804422]
+custom_minimum_size = Vector2(71, 0)
+layout_mode = 2
+text = "0"
+placeholder_text = "0"
+
+[node name="Label2" type="Label" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer3" unique_id=658159087]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Высота"
+
+[node name="height" type="LineEdit" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer3" unique_id=459513122]
+custom_minimum_size = Vector2(71, 0)
+layout_mode = 2
+text = "0"
+
+[node name="Label3" type="Label" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer3" unique_id=881590696]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Положение x"
+
+[node name="position_x" type="LineEdit" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer3" unique_id=1593990131]
+custom_minimum_size = Vector2(71, 0)
+layout_mode = 2
+text = "0"
+placeholder_text = "0"
+
+[node name="Label4" type="Label" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer3" unique_id=340459341]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Положение y"
+
+[node name="position_y" type="LineEdit" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer3" unique_id=66744498]
+custom_minimum_size = Vector2(71, 0)
+layout_mode = 2
+text = "0"
+
+[node name="Label4" type="Label" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer" unique_id=542250713]
+layout_mode = 2
+text = "Экспорт"
+
+[node name="HBoxContainer4" type="HBoxContainer" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer" unique_id=1081264270]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer4" unique_id=1829581884]
+layout_mode = 2
+text = "Формат экспорта"
+
+[node name="Button" type="OptionButton" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer4" unique_id=1987092329]
+layout_mode = 2
+size_flags_horizontal = 3
+selected = 0
+item_count = 2
+popup/item_0/text = "jpg"
+popup/item_0/id = 0
+popup/item_1/text = "png"
+popup/item_1/id = 1
+
+[node name="HBoxContainer5" type="HBoxContainer" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer" unique_id=185499443]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer5" unique_id=2123210957]
+layout_mode = 2
+text = "Сжимать в архив"
+
+[node name="CheckBox" type="CheckBox" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer5" unique_id=903909871]
+layout_mode = 2
+size_flags_horizontal = 10
+
+[node name="Button2" type="Button" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer" unique_id=1117824741]
+layout_mode = 2
+text = "Экспорт"
+
+[connection signal="scale_changed" from="HBoxContainer/ScrollContainer" to="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer/LineEdit" method="_on_scroll_container_scale_changed"]
+[connection signal="text_submitted" from="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer/LineEdit" to="HBoxContainer/ScrollContainer" method="_on_line_edit_text_submitted"]
+[connection signal="pressed" from="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer/up_create" to="." method="_on_up_create_pressed"]
+[connection signal="pressed" from="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer/left_create" to="." method="_on_left_create_pressed"]
+[connection signal="pressed" from="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer/right_create" to="." method="_on_right_create_pressed"]
+[connection signal="pressed" from="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer/down_create" to="." method="_on_down_create_pressed"]
+[connection signal="text_submitted" from="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer3/width" to="." method="_on_size_text_submitted"]
+[connection signal="text_submitted" from="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer3/height" to="." method="_on_size_text_submitted"]
+[connection signal="text_submitted" from="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer3/position_x" to="." method="_on_position_text_submitted"]
+[connection signal="text_submitted" from="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer3/position_y" to="." method="_on_position_text_submitted"]

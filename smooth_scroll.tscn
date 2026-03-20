@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://espec6jf0jdh"]
+
+[ext_resource type="Script" uid="uid://btdx0nb18gay2" path="res://smooth_scroll.gd" id="1_f8n1q"]
+[ext_resource type="Texture2D" uid="uid://biulpdtj2hrav" path="res://SKYHILL 17.03.2026 20_38_12.png" id="2_ol8n7"]
+
+[node name="SmoothScroll" type="Container" unique_id=1057272210]
+clip_contents = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_f8n1q")
+overscroll_smoothness = 0.8
+metadata/_custom_type_script = "uid://btdx0nb18gay2"
+
+[node name="TextureRect" type="TextureRect" parent="." unique_id=1623362973]
+custom_minimum_size = Vector2(6400, 3600)
+layout_mode = 2
+texture = ExtResource("2_ol8n7")
+expand_mode = 1

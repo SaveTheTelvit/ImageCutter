@@ -1,0 +1,260 @@
+[gd_scene format=3 uid="uid://bi8igw7smbyub"]
+
+[ext_resource type="Script" uid="uid://57ikoouou7op" path="res://scale_container.gd" id="1_0xm2m"]
+[ext_resource type="Script" uid="uid://c1a17dxs4wt5m" path="res://scale_controller_container.gd" id="1_h2yge"]
+[ext_resource type="Texture2D" uid="uid://biulpdtj2hrav" path="res://SKYHILL 17.03.2026 20_38_12.png" id="1_ig7tw"]
+[ext_resource type="Script" uid="uid://6cvt4l7410w1" path="res://selector.gd" id="4_1bvp3"]
+
+[sub_resource type="GDScript" id="GDScript_1bvp3"]
+script/source = "extends Node
+"
+
+[sub_resource type="GDScript" id="GDScript_h2yge"]
+script/source = "extends ScrollContainer
+
+signal scale_changed(value: float)
+
+@onready var scale_controller: ScaleControllerContainer = $ScaleControllerContainer
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton && event.is_pressed():
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			if !Input.is_key_pressed(KEY_CTRL): return
+			get_viewport().set_input_as_handled()
+			scale_content(scale_controller.scale_value * 1.1)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			if !Input.is_key_pressed(KEY_CTRL): return
+			get_viewport().set_input_as_handled()
+			scale_content(scale_controller.scale_value / 1.1)
+
+func _input(event: InputEvent) -> void:
+	if !get_global_rect().has_point(get_global_mouse_position()): return
+	if event is InputEventKey && event.is_pressed():
+		if event.keycode == KEY_EQUAL:
+			if !Input.is_key_pressed(KEY_CTRL): return
+			get_viewport().set_input_as_handled()
+			scale_content(scale_controller.scale_value * 1.1)
+		elif event.keycode == KEY_MINUS:
+			if !Input.is_key_pressed(KEY_CTRL): return
+			get_viewport().set_input_as_handled()
+			scale_content(scale_controller.scale_value / 1.1)
+			
+func scale_content(new_scale: Vector2) -> void:
+	var old_scale: Vector2 = scale_controller.scale_value
+	scale_controller.scale_value = new_scale
+	var mouse: Vector2 = get_local_mouse_position()
+	var offset: Vector2 = get_current_offset()
+	var pos: Vector2 = mouse + offset
+	var new_offset: Vector2 = Vector2(
+		pos.x * (new_scale.x / old_scale.x) - mouse.x,
+		pos.y * (new_scale.y / old_scale.y) - mouse.y
+	)
+	var new_size: Vector2 = scale_controller.custom_minimum_size
+	get_v_scroll_bar().max_value = new_size.y
+	get_h_scroll_bar().max_value = new_size.x
+	scroll_horizontal = new_offset.x
+	scroll_vertical = new_offset.y
+	
+	scale_changed.emit(scale_controller.scale_value.x)
+
+func get_current_offset() -> Vector2:
+	return Vector2(scroll_horizontal, scroll_vertical)
+
+func _on_line_edit_text_change_rejected(rejected_substring: String) -> void:
+	var value: float = rejected_substring.to_float()
+"
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1bvp3"]
+bg_color = Color(0.43529412, 0.6313726, 0.7176471, 0.3019608)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lquwl"]
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.91764706, 0.8, 0, 0.39607844)
+
+[node name="Main" type="Node" unique_id=921828986]
+script = SubResource("GDScript_1bvp3")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=21932208]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="ScrollContainer" type="ScrollContainer" parent="HBoxContainer" unique_id=221272297]
+layout_mode = 2
+size_flags_horizontal = 3
+script = SubResource("GDScript_h2yge")
+
+[node name="ScaleControllerContainer" type="Container" parent="HBoxContainer/ScrollContainer" unique_id=2096164188]
+custom_minimum_size = Vector2(640, 360)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("1_h2yge")
+scale_value = Vector2(0.4, 0.4)
+metadata/_custom_type_script = "uid://c1a17dxs4wt5m"
+
+[node name="ScaleContainer" type="Container" parent="HBoxContainer/ScrollContainer/ScaleControllerContainer" unique_id=1858580674]
+texture_filter = 1
+texture_repeat = 1
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("1_0xm2m")
+base_size = Vector2(1600, 900)
+metadata/_custom_type_script = "uid://57ikoouou7op"
+
+[node name="TextureRect" type="TextureRect" parent="HBoxContainer/ScrollContainer/ScaleControllerContainer/ScaleContainer" unique_id=521993084]
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("1_ig7tw")
+expand_mode = 1
+
+[node name="Selector" type="Container" parent="HBoxContainer/ScrollContainer/ScaleControllerContainer" unique_id=1237636159]
+layout_mode = 2
+focus_mode = 1
+script = ExtResource("4_1bvp3")
+base_stylebox = SubResource("StyleBoxFlat_1bvp3")
+selected_stylebox = SubResource("StyleBoxFlat_lquwl")
+base_size = Vector2(80, 80)
+base_position = Vector2(414, 343)
+metadata/_custom_type_script = "uid://6cvt4l7410w1"
+
+[node name="Selector2" type="Container" parent="HBoxContainer/ScrollContainer/ScaleControllerContainer" unique_id=1149937390]
+layout_mode = 2
+focus_mode = 1
+script = ExtResource("4_1bvp3")
+base_stylebox = SubResource("StyleBoxFlat_1bvp3")
+selected_stylebox = SubResource("StyleBoxFlat_lquwl")
+base_size = Vector2(80, 80)
+base_position = Vector2(501, 343)
+metadata/_custom_type_script = "uid://6cvt4l7410w1"
+
+[node name="Panel" type="Panel" parent="HBoxContainer" unique_id=1865651221]
+custom_minimum_size = Vector2(250, 0)
+layout_mode = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="HBoxContainer/Panel" unique_id=449858969]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 15
+theme_override_constants/margin_top = 15
+theme_override_constants/margin_right = 15
+theme_override_constants/margin_bottom = 15
+
+[node name="ScrollContainer" type="ScrollContainer" parent="HBoxContainer/Panel/MarginContainer" unique_id=903659142]
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer" unique_id=30465722]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Label" type="Label" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer" unique_id=987905033]
+layout_mode = 2
+text = "Общее"
+horizontal_alignment = 1
+
+[node name="HBoxContainer" type="HBoxContainer" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer" unique_id=1795635879]
+layout_mode = 2
+alignment = 2
+
+[node name="Label" type="Label" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer" unique_id=43916429]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Масштаб"
+
+[node name="LineEdit" type="LineEdit" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer" unique_id=831715656]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "1.0"
+
+[node name="Label2" type="Label" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer" unique_id=835913945]
+layout_mode = 2
+text = "Создание выделение"
+horizontal_alignment = 1
+
+[node name="GridContainer" type="GridContainer" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer" unique_id=1440444436]
+layout_mode = 2
+columns = 3
+
+[node name="Control" type="Control" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer" unique_id=1738851183]
+custom_minimum_size = Vector2(0, 71)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Button" type="Button" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer" unique_id=1592809196]
+custom_minimum_size = Vector2(0, 71)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Верх"
+
+[node name="Control2" type="Control" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer" unique_id=1818583140]
+custom_minimum_size = Vector2(0, 71)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Button2" type="Button" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer" unique_id=853025611]
+custom_minimum_size = Vector2(0, 71)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Лево"
+
+[node name="Control3" type="Control" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer" unique_id=1982892579]
+custom_minimum_size = Vector2(0, 71)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Button3" type="Button" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer" unique_id=595287375]
+custom_minimum_size = Vector2(0, 71)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Право"
+
+[node name="Control4" type="Control" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer" unique_id=1982648020]
+custom_minimum_size = Vector2(0, 71)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Button4" type="Button" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/GridContainer" unique_id=2068144898]
+custom_minimum_size = Vector2(0, 71)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Низ"
+
+[node name="HBoxContainer2" type="GridContainer" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer" unique_id=1024526527]
+layout_mode = 2
+columns = 2
+
+[node name="Label" type="Label" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer2" unique_id=1784926322]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Смещение x"
+
+[node name="LineEdit" type="LineEdit" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer2" unique_id=362636645]
+custom_minimum_size = Vector2(71, 0)
+layout_mode = 2
+text = "0"
+placeholder_text = "0"
+
+[node name="Label2" type="Label" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer2" unique_id=471086840]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Смещение y"
+
+[node name="LineEdit2" type="LineEdit" parent="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer2" unique_id=1748727014]
+custom_minimum_size = Vector2(71, 0)
+layout_mode = 2
+
+[connection signal="text_change_rejected" from="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer/LineEdit" to="HBoxContainer/ScrollContainer" method="_on_line_edit_text_change_rejected"]
+[connection signal="text_submitted" from="HBoxContainer/Panel/MarginContainer/ScrollContainer/VBoxContainer/HBoxContainer/LineEdit" to="." method="_on_line_edit_text_submitted"]
